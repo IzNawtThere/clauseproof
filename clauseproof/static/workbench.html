@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClauseProof Workbench — Evidence Vault &amp; Citation Review</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">§</span>
+        <span>
+          <span class="brand-name">ClauseProof</span>
+          <span class="brand-sub">Legal &amp; Security Workbench</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/">Readiness Checker</a>
+        <a href="/vs-loopio">vs Loopio &amp; Responsive</a>
+        <a href="/pricing">Pricing ($99+)</a>
+        <a href="/billing">Billing &amp; Trust</a>
+        <a href="/workbench" class="active">Workbench</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-navy btn-sm" id="load-sample-btn" onclick="loadSamplePacket()">
+          Load Sample Vault &amp; Acme RFP
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container wb-shell">
+    <div class="wb-toolbar">
+      <div>
+        <div style="font-family:var(--font-serif);font-size:20px;font-weight:700;">Evidence-Grounded Response Desk</div>
+        <div style="font-size:12.5px;color:var(--ink-secondary);" id="engine-status-line">
+          Checking engine configuration...
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+        <div class="credit-meter" id="credit-meter" title="Tracks Claude API usage against your $200/mo Claude Ultra credit pool">
+          <span>Claude Ultra Credits:</span>
+          <strong id="credit-meter-val">$0.00 / $200.00</strong>
+        </div>
+        <a class="btn btn-sm" href="/billing">Billing (2-Click Cancel)</a>
+      </div>
+    </div>
+
+    <div id="global-toast" style="display:none;margin-bottom:16px;" class="paper-card"></div>
+
+    <div class="wb-columns">
+      <!-- LEFT SIDEBAR: VERIFIED KNOWLEDGE LIBRARY -->
+      <aside class="wb-sidebar">
+        <section class="paper-card" style="padding:18px;">
+          <p class="eyebrow" style="margin-bottom:4px;">Step 1 · Verified Knowledge Library</p>
+          <h2 style="font-size:20px;margin-bottom:8px;">Ingest Evidence Source</h2>
+          <p style="font-size:12.5px;color:var(--ink-secondary);margin-top:0;margin-bottom:12px;">
+            Upload PDF, Word (.docx), Markdown (.md), or CSV Q&amp;A banks with chunk provenance &amp; freshness dates.
+          </p>
+          <form id="library-upload-form" onsubmit="uploadLibraryDoc(event)">
+            <label class="field-label" for="doc-file">Evidence File (.pdf, .docx, .md, .csv)</label>
+            <input id="doc-file" type="file" accept=".pdf,.docx,.md,.markdown,.csv,.txt" required style="margin-bottom:9px;" />
+
+            <label class="field-label" for="doc-title">Document Title (optional)</label>
+            <input id="doc-title" type="text" placeholder="e.g., SOC 2 Type II Report 2026" style="margin-bottom:9px;" />
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;">
+              <div>
+                <label class="field-label" for="doc-category">Category</label>
+                <select id="doc-category">
+                  <option value="security_policy">Security Policy</option>
+                  <option value="soc2_audit">SOC 2 / Audit</option>
+                  <option value="privacy_dpa">Privacy / DPA</option>
+                  <option value="architecture">Architecture / SLA</option>
+                  <option value="qa_bank">CSV Q&amp;A Bank</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="doc-verified-at">Verified Date</label>
+                <input id="doc-verified-at" type="date" />
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1.3fr 0.7fr;gap:8px;margin-bottom:12px;">
+              <div>
+                <label class="field-label" for="doc-owner">SME Owner</label>
+                <input id="doc-owner" type="text" value="CISO / Compliance" />
+              </div>
+              <div>
+                <label class="field-label" for="doc-cycle">Cycle (days)</label>
+                <input id="doc-cycle" type="number" value="180" min="30" max="730" />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;" id="doc-upload-btn">
+              Index Into Evidence Vault
+            </button>
+          </form>
+        </section>
+
+        <section class="paper-card" style="padding:18px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <h3 style="font-size:18px;margin:0;">Indexed Vault (<span id="doc-count">0</span>)</h3>
+          </div>
+          <div id="library-list">
+            <p style="font-size:13px;color:var(--ink-muted);margin:0;">No documents indexed yet. Upload a policy or click <strong>Load Sample Vault &amp; Acme RFP</strong>.</p>
+          </div>
+        </section>
+      </aside>
+
+      <!-- MAIN WORKSPACE: INCOMING QUESTIONNAIRE, CITATIONS & EXPORTS -->
+      <section>
+        <div class="paper-card" style="margin-bottom:18px;padding:18px 22px;">
+          <p class="eyebrow" style="margin-bottom:4px;">Step 2 · Run Incoming Questionnaire</p>
+          <form id="qnr-upload-form" onsubmit="uploadQuestionnaire(event)">
+            <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
+              <div>
+                <label class="field-label" for="qnr-file">Excel (.xlsx), CSV (.csv), or Word (.docx)</label>
+                <input id="qnr-file" type="file" accept=".xlsx,.csv,.docx,.txt,.md" />
+              </div>
+              <div>
+                <label class="field-label" for="qnr-title">Questionnaire Title</label>
+                <input id="qnr-title" type="text" placeholder="e.g., Acme Corp Vendor Security RFP" />
+              </div>
+              <div>
+                <label class="field-label" for="qnr-client">Client / Buyer Name</label>
+                <input id="qnr-client" type="text" placeholder="e.g., Acme Commercial Bank" />
+              </div>
+            </div>
+
+            <label class="field-label" for="qnr-paste">Or paste ad-hoc questions (if not uploading a file)</label>
+            <textarea id="qnr-paste" rows="2" placeholder="1. How is customer data encrypted at rest?&#10;2. Will you execute a HIPAA BAA?"></textarea>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button type="submit" class="btn btn-primary" id="qnr-submit-btn">
+                  Answer With Strict Citations
+                </button>
+                <select id="qnr-selector" onchange="selectQuestionnaire(this.value)" style="width:auto;min-width:240px;">
+                  <option value="">Select existing questionnaire...</option>
+                </select>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;" id="export-buttons">
+                <a class="btn btn-sm" id="export-xlsx-btn" href="#" onclick="return guardExport(event)">Export Excel (.xlsx)</a>
+                <a class="btn btn-sm" id="export-docx-btn" href="#" onclick="return guardExport(event)">Export Word (.docx)</a>
+                <a class="btn btn-navy btn-sm" id="export-pdf-btn" href="#" onclick="return guardExport(event)">Export Executive PDF</a>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div id="questionnaire-workspace">
+          <div class="vellum-panel">
+            <h3 style="font-size:21px;margin-bottom:6px;">Ready for Review</h3>
+            <p style="margin:0;color:var(--ink-secondary);font-size:14px;">
+              Click <strong>Load Sample Vault &amp; Acme RFP</strong> in the top bar to see multi-format ingestion (PDF, DOCX, Markdown, CSV Q&amp;A),
+              inline margin citations, stale-evidence warnings, explicit <code>Evidence missing — assigned to SME</code> abstentions, and 1-click exports.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

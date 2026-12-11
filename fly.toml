@@ -1,0 +1,30 @@
+app = "clauseproof"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  CLAUSEPROOF_HOST = "0.0.0.0"
+  CLAUSEPROOF_PORT = "8080"
+  CLAUSEPROOF_DB = "/data/clauseproof.sqlite3"
+  CLAUSEPROOF_BASE_URL = "https://clauseproof.com"
+
+[mounts]
+  source = "clauseproof_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/api/health"
