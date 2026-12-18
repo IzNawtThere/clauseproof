@@ -1,4 +1,4 @@
-"""SQLite WAL + FTS5 persistence for ClauseProof Knowledge Library, Questionnaires, Citations, Billing & Usage."""
+"""SQLite WAL + FTS5 persistence for ClauseProof Knowledge Library, Questionnaires, Citations & Usage."""
 
 from __future__ import annotations
 
@@ -183,29 +183,6 @@ class ClauseProofStore:
                     readiness_score INTEGER NOT NULL,
                     likely_abstained_count INTEGER NOT NULL,
                     created_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS billing_subscriptions (
-                    id TEXT PRIMARY KEY,
-                    workspace_name TEXT NOT NULL DEFAULT 'Default Workspace',
-                    plan_id TEXT NOT NULL DEFAULT 'starter',
-                    price_usd INTEGER NOT NULL DEFAULT 99,
-                    status TEXT NOT NULL DEFAULT 'trialing',
-                    paddle_subscription_id TEXT NOT NULL DEFAULT '',
-                    paddle_customer_id TEXT NOT NULL DEFAULT '',
-                    statement_descriptor TEXT NOT NULL DEFAULT 'CLAUSEPROOF.COM',
-                    next_renewal_at TEXT NOT NULL,
-                    renewal_notice_sent_at TEXT NOT NULL DEFAULT '',
-                    cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
-                    canceled_at TEXT NOT NULL DEFAULT '',
-                    updated_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS billing_events (
-                    event_id TEXT PRIMARY KEY,
-                    event_type TEXT NOT NULL,
-                    payload_json TEXT NOT NULL,
-                    processed_at TEXT NOT NULL
                 );
                 """
             )

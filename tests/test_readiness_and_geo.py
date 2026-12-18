@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from clauseproof.geo import build_json_ld, build_llms_txt, build_robots_txt, build_sitemap_xml
+from clauseproof.geo import REPO_URL, build_json_ld, build_llms_txt, build_robots_txt, build_sitemap_xml
 from clauseproof.readiness_checker import analyze_questionnaire_readiness
 from clauseproof.sample_data import build_sample_questionnaire_xlsx_bytes
 from clauseproof.server import dispatch_request
@@ -32,21 +32,24 @@ def test_readiness_checker_scores_pasted_and_xlsx():
 def test_geo_kit_artifacts_and_ssr_crawlability(tmp_path):
     store = ClauseProofStore(tmp_path / "cp.sqlite3")
 
-    robots = build_robots_txt("https://clauseproof.com")
+    robots = build_robots_txt(REPO_URL)
     for bot in ("OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "Googlebot"):
         assert bot in robots
 
-    sitemap = build_sitemap_xml("https://clauseproof.com")
-    assert "https://clauseproof.com/vs-loopio" in sitemap
-    assert "https://clauseproof.com/workbench" in sitemap
+    sitemap = build_sitemap_xml(REPO_URL)
+    assert f"{REPO_URL}/vs-loopio" in sitemap
+    assert f"{REPO_URL}/workbench" in sitemap
+    assert "/pricing" not in sitemap
+    assert "/billing" not in sitemap
 
-    llms = build_llms_txt("https://clauseproof.com")
-    assert "$99" in llms or "USD 99/month" in llms
+    llms = build_llms_txt(REPO_URL)
+    assert "MIT" in llms
     assert "Evidence missing" in llms
 
-    json_ld = build_json_ld("https://clauseproof.com")
+    json_ld = build_json_ld(REPO_URL)
     assert '"@type": "SoftwareApplication"' in json_ld
     assert '"@type": "FAQPage"' in json_ld
+    assert '"isAccessibleForFree": true' in json_ld
 
     # Verify SSR homepage & /vs-loopio over HTTP dispatch
     st, _, body = dispatch_request("GET", "/", b"", store)
@@ -54,6 +57,7 @@ def test_geo_kit_artifacts_and_ssr_crawlability(tmp_path):
     html = body.decode("utf-8")
     assert "Security Questionnaire Readiness Checker" in html
     assert '"@type": "SoftwareApplication"' in html
+    assert f'<link rel="canonical" href="{REPO_URL}" />' in html
     assert "<table>" in html
     assert "Loopio" in html
     assert "✨" not in html  # Anti-AI-slop check

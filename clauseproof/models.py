@@ -11,55 +11,6 @@ ABSTENTION_TEXT = "Evidence missing — assigned to SME"
 DEFAULT_REVIEW_CYCLE_DAYS = 180
 EXPIRING_SOON_WINDOW_DAYS = 30
 CLAUDE_ULTRA_MONTHLY_CREDIT_USD = 200.0
-STATEMENT_DESCRIPTOR = "CLAUSEPROOF.COM"
-
-PLANS: dict[str, dict[str, Any]] = {
-    "starter": {
-        "id": "starter",
-        "name": "Starter",
-        "price_usd": 99,
-        "billing": "/month",
-        "seats": "1 seat",
-        "doc_limit": "250 library documents",
-        "questionnaire_limit": "10 questionnaires / month",
-        "features": [
-            "PDF, DOCX, Markdown & CSV Q&A bank ingestion",
-            "Chunk-level provenance & 180-day freshness alerts",
-            "Mandatory inline citations & automatic SME abstention",
-            "1-click Excel (.xlsx), Word (.docx) & Executive PDF export",
-        ],
-    },
-    "growth": {
-        "id": "growth",
-        "name": "Growth",
-        "price_usd": 299,
-        "billing": "/month",
-        "seats": "5 seats",
-        "doc_limit": "2,500 library documents",
-        "questionnaire_limit": "50 questionnaires / month",
-        "features": [
-            "Everything in Starter, plus 5 team seats",
-            "SME routing queue & reviewer sign-off ledger",
-            "In-place client Excel & Word table population",
-            "Claude prompt-cached batching & credit telemetry",
-        ],
-    },
-    "scale": {
-        "id": "scale",
-        "name": "Scale",
-        "price_usd": 599,
-        "billing": "/month",
-        "seats": "Unlimited seats",
-        "doc_limit": "Unlimited evidence vaults",
-        "questionnaire_limit": "Unlimited questionnaires",
-        "features": [
-            "Everything in Growth, plus multi-entity evidence vaults",
-            "Full audit-trail & SHA-256 citation provenance register",
-            "Custom review cycle SLAs (90 / 180 / 365 days)",
-            "Priority onboarding & Paddle MoR invoice billing",
-        ],
-    },
-}
 
 SME_ROUTING_KEYWORDS: list[tuple[tuple[str, ...], str]] = [
     (

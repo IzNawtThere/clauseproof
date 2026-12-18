@@ -19,9 +19,8 @@
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="/">Readiness Checker</a>
         <a href="/vs-loopio">vs Loopio &amp; Responsive</a>
-        <a href="/pricing">Pricing ($99+)</a>
-        <a href="/billing">Billing &amp; Trust</a>
         <a href="/workbench" class="active">Workbench</a>
+        <a href="https://github.com/IzNawtThere/clauseproof" target="_blank" rel="noopener">GitHub (MIT)</a>
       </nav>
       <div class="nav-actions">
         <button type="button" class="btn btn-navy btn-sm" id="load-sample-btn" onclick="loadSamplePacket()">
@@ -40,11 +39,10 @@
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-        <div class="credit-meter" id="credit-meter" title="Tracks Claude API usage against your $200/mo Claude Ultra credit pool">
-          <span>Claude Ultra Credits:</span>
+        <div class="credit-meter" id="credit-meter" title="Estimated monthly Anthropic API spend for your own ANTHROPIC_API_KEY (default $200.00 reference budget)">
+          <span>Claude API Est. Spend:</span>
           <strong id="credit-meter-val">$0.00 / $200.00</strong>
         </div>
-        <a class="btn btn-sm" href="/billing">Billing (2-Click Cancel)</a>
       </div>
     </div>
 

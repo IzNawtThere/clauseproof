@@ -1,21 +1,28 @@
-"""Server-rendered semantic HTML pages for ClauseProof SEO, GEO/AEO, and transparent billing."""
+"""Server-rendered semantic HTML pages for ClauseProof."""
 
 from __future__ import annotations
 
 import html
 import json
-from typing import Any
 
 from .geo import (
     CLAUSEPROOF_FAQS,
+    REPO_URL,
     build_comparison_table,
     build_json_ld,
 )
-from .models import PLANS, STATEMENT_DESCRIPTOR
 from .readiness_checker import DEFAULT_CHECKED_ARTIFACTS, EVIDENCE_ARTIFACTS, READINESS_PRESETS
 
 
-def _shell_head(title: str, description: str, canonical_path: str, json_ld: str = "") -> str:
+def _shell_head(
+    title: str,
+    description: str,
+    canonical_path: str,
+    json_ld: str = "",
+    domain: str = REPO_URL,
+) -> str:
+    base = domain.rstrip("/")
+    canonical_href = REPO_URL if base == REPO_URL else f"{base}{canonical_path}"
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,7 +30,7 @@ def _shell_head(title: str, description: str, canonical_path: str, json_ld: str 
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{html.escape(title)}</title>
   <meta name="description" content="{html.escape(description)}" />
-  <link rel="canonical" href="https://clauseproof.com{html.escape(canonical_path)}" />
+  <link rel="canonical" href="{html.escape(canonical_href)}" />
   <link rel="stylesheet" href="/static/styles.css" />
   {json_ld}
 </head>"""
@@ -45,9 +52,8 @@ def _masthead(active: str) -> str:
     <nav class="nav-links" aria-label="Primary navigation">
       <a href="/#readiness-checker"{cls("home")}>Readiness Checker</a>
       <a href="/vs-loopio"{cls("compare")}>vs Loopio &amp; Responsive</a>
-      <a href="/pricing"{cls("pricing")}>Pricing ($99+)</a>
-      <a href="/billing"{cls("billing")}>Billing &amp; Trust</a>
       <a href="/workbench"{cls("workbench")}>Workbench</a>
+      <a href="{REPO_URL}" target="_blank" rel="noopener">GitHub (MIT)</a>
     </nav>
     <div class="nav-actions">
       <a class="btn btn-sm" href="/#readiness-checker">Free Readiness Check</a>
@@ -58,17 +64,16 @@ def _masthead(active: str) -> str:
 
 
 def _footer() -> str:
-    return """<footer class="footer">
+    return f"""<footer class="footer">
   <div class="container footer-grid">
     <div>
       <strong>ClauseProof</strong> — Zero-Hallucination RFP, Tender &amp; Security Questionnaire Engine.<br />
-      <span>Billing processed by Paddle (Merchant of Record) · Statement descriptor: <code>CLAUSEPROOF.COM</code> · 14-day no-drama refund.</span>
+      <span>Free, self-hosted open-source software under the <strong>MIT License</strong> · Source on <a href="{REPO_URL}" target="_blank" rel="noopener">GitHub</a>.</span>
     </div>
     <div>
       <a href="/workbench">Workbench</a> ·
       <a href="/vs-loopio">ClauseProof vs Loopio</a> ·
-      <a href="/pricing">Pricing</a> ·
-      <a href="/billing">Manage / Cancel Billing</a> ·
+      <a href="{REPO_URL}" target="_blank" rel="noopener">GitHub</a> ·
       <a href="/llms.txt">llms.txt</a> ·
       <a href="/sitemap.xml">sitemap.xml</a>
     </div>
@@ -76,39 +81,14 @@ def _footer() -> str:
 </footer>"""
 
 
-def _pricing_cards_html(show_checkout_buttons: bool = True) -> str:
-    cards = []
-    for key in ("starter", "growth", "scale"):
-        p = PLANS[key]
-        feat_cls = " featured" if key == "growth" else ""
-        items = "".join(f"<li>{html.escape(f)}</li>" for f in p["features"])
-        if show_checkout_buttons:
-            cta = f'<button type="button" class="btn {"btn-navy" if key == "growth" else ""}" onclick="startCheckout(\'{p["id"]}\')">Start {html.escape(p["name"])} (${p["price_usd"]}/mo)</button>'
-        else:
-            cta = f'<a class="btn {"btn-navy" if key == "growth" else ""}" href="/billing?plan={p["id"]}">Choose {html.escape(p["name"])} (${p["price_usd"]}/mo)</a>'
-
-        cards.append(
-            f"""<article class="pricing-card{feat_cls}">
-  <div>
-    <p class="eyebrow" style="margin-bottom:4px;">{html.escape(p["seats"])} · {html.escape(p["questionnaire_limit"])}</p>
-    <h3 style="font-size:22px;margin-bottom:4px;">{html.escape(p["name"])}</h3>
-    <div class="price-figure">${p["price_usd"]}<span>/month</span></div>
-    <p style="font-size:13px;color:var(--ink-secondary);margin:0;">{html.escape(p["doc_limit"])}. Paddle MoR handles global VAT/GST.</p>
-    <ul class="feature-list">{items}</ul>
-  </div>
-  {cta}
-</article>"""
-        )
-    return '<div class="pricing-grid">' + "\n".join(cards) + "</div>"
-
-
-def render_homepage(domain: str = "https://clauseproof.com") -> str:
+def render_homepage(domain: str = REPO_URL) -> str:
     json_ld = build_json_ld(domain)
     head = _shell_head(
-        "ClauseProof — Zero-Hallucination RFP & Security Questionnaire Engine ($99/mo)",
-        "Answer Excel, Word, and CSV security questionnaires strictly from verified evidence with mandatory inline citations, freshness dates, and explicit SME abstention.",
+        "ClauseProof — Zero-Hallucination RFP & Security Questionnaire Engine (MIT Open Source)",
+        "Free, MIT-licensed, self-hosted engine to answer Excel, Word, and CSV security questionnaires strictly from verified evidence with mandatory inline citations, freshness dates, and explicit SME abstention.",
         "/",
         json_ld,
+        domain=domain,
     )
 
     artifact_boxes = []
@@ -148,8 +128,8 @@ def render_homepage(domain: str = "https://clauseproof.com") -> str:
         <p class="eyebrow">Audit-Grade RFP &amp; Security Questionnaire Workbench</p>
         <h1>Every questionnaire answer cited to the exact clause — or abstained for an SME.</h1>
         <p class="hero-lead">
-          ClauseProof is a transparent self-serve (<strong>$99/$299/$599/month</strong>) RFP and security questionnaire
-          engine taking on $20,000/yr Loopio &amp; Responsive. Upload your SOC 2 reports, policies, Markdown runbooks,
+          ClauseProof is a <strong>free, MIT-licensed, self-hosted</strong> RFP and security questionnaire engine —
+          an open-source alternative to heavyweight enterprise suites like Loopio &amp; Responsive. Upload your SOC 2 reports, policies, Markdown runbooks,
           and CSV Q&amp;A banks; answer incoming Excel, Word, and CSV questionnaires with <strong>mandatory inline
           citations</strong>, chunk-level freshness dates, and explicit <strong>&ldquo;Evidence missing — assigned to SME&rdquo;</strong> abstention.
         </p>
@@ -180,8 +160,8 @@ def render_homepage(domain: str = "https://clauseproof.com") -> str:
         </div>
         <div class="stat-row">
           <div class="stat-box">
-            <div class="stat-val">$99/mo</div>
-            <div class="stat-lbl">vs $20,000+/yr incumbents</div>
+            <div class="stat-val">MIT</div>
+            <div class="stat-lbl">Free &amp; self-hosted ($0)</div>
           </div>
           <div class="stat-box">
             <div class="stat-val">0%</div>
@@ -194,7 +174,7 @@ def render_homepage(domain: str = "https://clauseproof.com") -> str:
 
   <section id="readiness-checker" class="section-pad">
     <div class="container">
-      <p class="eyebrow">Free Utility · Zero Signup or Card Required</p>
+      <p class="eyebrow">Built-In Utility · Zero Account Required · Runs Locally</p>
       <h2 style="font-size:30px;margin-bottom:8px;">Security Questionnaire Readiness Checker</h2>
       <p style="color:var(--ink-secondary);max-width:740px;margin-bottom:20px;">
         Paste incoming RFP questions or upload a real <code>.xlsx</code>, <code>.csv</code>, or <code>.docx</code> questionnaire.
@@ -238,8 +218,8 @@ def render_homepage(domain: str = "https://clauseproof.com") -> str:
       <p class="eyebrow">Architecture Over Hype</p>
       <h2 style="font-size:30px;margin-bottom:10px;">ClauseProof vs Loopio vs Responsive (2026 Comparison)</h2>
       <p style="color:var(--ink-secondary);max-width:760px;margin-bottom:18px;">
-        Enterprise RFP tools charge $18,000–$35,000+ annually under opaque quotes. ClauseProof pairs deterministic chunk provenance
-        with strict abstention enforcement at transparent self-serve monthly pricing.
+        Enterprise RFP tools often carry $18,000–$35,000+ annual contracts under opaque quotes. ClauseProof pairs deterministic chunk provenance
+        with strict abstention enforcement in a free, MIT-licensed self-hosted workbench.
       </p>
       <div class="table-wrap">
         {comparison_html}
@@ -248,16 +228,23 @@ def render_homepage(domain: str = "https://clauseproof.com") -> str:
     </div>
   </section>
 
-  <section id="pricing" class="section-pad">
+  <section id="open-source" class="section-pad">
     <div class="container">
-      <p class="eyebrow">Transparent Paddle Merchant of Record Pricing</p>
-      <h2 style="font-size:30px;margin-bottom:8px;">$99, $299, or $599/month. Cancel in two clicks.</h2>
-      <p style="color:var(--ink-secondary);max-width:760px;margin-bottom:22px;">
-        Test the Readiness Checker and full Sample Workbench before entering a card. Billing runs via Paddle MoR
-        (handling global VAT/GST), displays <code>{STATEMENT_DESCRIPTOR}</code> on statements, sends a 4-day advance renewal email,
-        and carries a 14-day no-drama refund commitment.
-      </p>
-      {_pricing_cards_html(show_checkout_buttons=False)}
+      <div class="paper-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;">
+        <div style="max-width:720px;">
+          <p class="eyebrow" style="margin-bottom:4px;">MIT License · Self-Hosted Open Source</p>
+          <h2 style="font-size:28px;margin-bottom:8px;">100% free. Every feature unlocked.</h2>
+          <p style="color:var(--ink-secondary);margin:0;font-size:14.5px;">
+            ClauseProof runs locally on SQLite with FTS5 retrieval, zero subscriptions, and zero feature gates.
+            Use the built-in deterministic grounded engine out of the box, or optionally supply your own
+            <code>ANTHROPIC_API_KEY</code> for prompt-cached Claude synthesis.
+          </p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <a class="btn btn-primary" href="/workbench">Open Workbench</a>
+          <a class="btn" href="{REPO_URL}" target="_blank" rel="noopener">View Source on GitHub</a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -379,35 +366,36 @@ document.addEventListener("DOMContentLoaded", () => runReadinessCheck());
 </html>"""
 
 
-def render_vs_loopio_page(domain: str = "https://clauseproof.com") -> str:
+def render_vs_loopio_page(domain: str = REPO_URL) -> str:
     head = _shell_head(
         "ClauseProof vs Loopio vs Responsive (2026 Honest Comparison)",
-        "Side-by-side comparison of ClauseProof ($99/mo self-serve zero-hallucination RFP engine) against Loopio and Responsive ($20k+/yr).",
+        "Side-by-side comparison of ClauseProof (free, MIT open-source zero-hallucination RFP engine) against Loopio and Responsive.",
         "/vs-loopio",
         build_json_ld(domain),
+        domain=domain,
     )
     return f"""{head}
 <body>
 {_masthead("compare")}
 <main class="section-pad" style="border-bottom:none;">
   <div class="container">
-    <p class="eyebrow">2026 Buyer Comparison</p>
+    <p class="eyebrow">2026 Honest Comparison</p>
     <h1 style="font-size:38px;margin-bottom:12px;">ClauseProof vs Loopio vs Responsive (RFPIO)</h1>
     <p class="hero-lead" style="max-width:820px;">
-      If your team answers 5–40 security questionnaires or enterprise RFPs per year, paying $18,000–$35,000 annually for
-      seat-bloated legacy suites slows deals down. ClauseProof ships transparent self-serve pricing ($99/$299/$599/month)
-      with stricter provenance: every claim requires an inline chunk citation, or the engine abstains cleanly.
+      If your team answers security questionnaires or enterprise RFPs, you shouldn&rsquo;t need an $18,000–$35,000/yr
+      legacy suite to enforce source grounding. ClauseProof is free, self-hosted, and MIT-licensed with every feature
+      unlocked: every claim requires an inline chunk citation, or the engine abstains cleanly.
     </p>
 
     <div class="table-wrap" style="margin:24px 0 32px;">
       {build_comparison_table()}
     </div>
 
-    <div class="pricing-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:32px;">
+    <div class="compare-grid" style="margin-bottom:32px;">
       <div class="paper-card">
         <h2 style="font-size:22px;">When ClauseProof Wins</h2>
         <ul class="feature-list">
-          <li>B2B SaaS security, compliance, and solutions teams shipping 1–50 RFPs/month</li>
+          <li>Security, compliance, and solutions teams wanting full self-hosted control over evidence vaults</li>
           <li>Strict legal/infosec policy against unverified generative drafts</li>
           <li>Mixed source vaults: PDF SOC 2 letters, Word DPAs, Markdown runbooks, CSV Q&amp;A banks</li>
           <li>Teams wanting instant Excel/Word round-trip export without a 6-week implementation call</li>
@@ -425,147 +413,16 @@ def render_vs_loopio_page(domain: str = "https://clauseproof.com") -> str:
 
     <div class="vellum-panel" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
       <div>
-        <strong style="font-size:17px;font-family:var(--font-serif);">Verify accuracy on your own questionnaire before paying.</strong><br />
-        <span style="color:var(--ink-secondary);font-size:13.5px;">Run the free Readiness Checker or test the 1-click Sample Security Vault &amp; Acme Bank RFP.</span>
+        <strong style="font-size:17px;font-family:var(--font-serif);">Verify accuracy on your own questionnaire locally.</strong><br />
+        <span style="color:var(--ink-secondary);font-size:13.5px;">Run the Readiness Checker or test the 1-click Sample Security Vault &amp; Acme Bank RFP.</span>
       </div>
       <div style="display:flex;gap:10px;">
-        <a class="btn" href="/#readiness-checker">Free Readiness Checker</a>
+        <a class="btn" href="/#readiness-checker">Readiness Checker</a>
         <a class="btn btn-primary" href="/workbench?autoload=sample">Open Sample Workbench</a>
       </div>
     </div>
   </div>
 </main>
 {_footer()}
-</body>
-</html>"""
-
-
-def render_pricing_or_billing_page(
-    subscription: dict[str, Any],
-    renewal_preview: dict[str, Any],
-    *,
-    mode: str = "pricing",
-) -> str:
-    is_billing = mode == "billing"
-    title = (
-        "Billing, Paddle MoR & 2-Click Self-Serve Cancellation — ClauseProof"
-        if is_billing
-        else "Pricing ($99 / $299 / $599/mo) — ClauseProof"
-    )
-    head = _shell_head(
-        title,
-        "Transparent self-serve pricing ($99/$299/$599/mo) via Paddle Merchant of Record with CLAUSEPROOF.COM statement descriptor, 4-day renewal alerts, and 2-click cancellation.",
-        "/billing" if is_billing else "/pricing",
-    )
-
-    sub_status = html.escape(str(subscription.get("status", "free_sandbox")).upper())
-    plan_id = html.escape(str(subscription.get("plan_id", "starter")))
-    price_usd = int(subscription.get("price_usd", 99))
-    next_ren = html.escape(str(subscription.get("next_renewal_at", "")))
-    descriptor = html.escape(str(subscription.get("statement_descriptor", STATEMENT_DESCRIPTOR)))
-    cancel_flag = bool(subscription.get("cancel_at_period_end"))
-
-    return f"""{head}
-<body>
-{_masthead("billing" if is_billing else "pricing")}
-<main class="section-pad" style="border-bottom:none;">
-  <div class="container">
-    <p class="eyebrow">Zero-Chargeback Billing Trust Standard</p>
-    <h1 style="font-size:36px;margin-bottom:10px;">
-      {"Workspace Billing & 2-Click Cancellation" if is_billing else "Simple Monthly Plans — Zero Enterprise Lock-In"}
-    </h1>
-    <p class="hero-lead" style="max-width:780px;">
-      Billed via <strong>Paddle</strong> (Merchant of Record handling global VAT/GST). Every card statement reads
-      <code>{descriptor}</code>, renewal notices arrive <strong>4 days before</strong> billing, and pausing or canceling
-      takes two clicks right here — zero support tickets, plus a <strong>14-day no-drama refund policy</strong>.
-    </p>
-
-    <section class="paper-card" style="margin-bottom:28px;" id="billing-status-card">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
-        <div>
-          <p class="eyebrow" style="margin-bottom:4px;">Current Workspace Subscription</p>
-          <div style="font-size:22px;font-family:var(--font-serif);font-weight:700;" id="sub-headline">
-            Plan: {plan_id.title()} (${price_usd}/mo) · <span class="badge {"badge-abstain" if cancel_flag else "badge-verified"}" id="sub-status-badge">{sub_status}</span>
-          </div>
-          <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px;" id="sub-meta">
-            Next scheduled billing date: <strong>{next_ren}</strong> · Statement descriptor: <code>{descriptor}</code>
-          </div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-sm" onclick="manageBilling('pause')">Pause Plan</button>
-          <button type="button" class="btn btn-danger-outline btn-sm" onclick="confirmTwoClickCancel(this)">Cancel Subscription</button>
-          <button type="button" class="btn btn-sm" onclick="manageBilling('reactivate')">Reactivate</button>
-        </div>
-      </div>
-      <div id="billing-feedback" style="margin-top:12px;font-size:13px;"></div>
-    </section>
-
-    <h2 style="font-size:26px;margin-bottom:14px;">Select or Switch Plan</h2>
-    {_pricing_cards_html(show_checkout_buttons=True)}
-
-    <section class="paper-card" style="margin-top:28px;">
-      <p class="eyebrow">4-Day Advance Renewal Email Preview</p>
-      <h3 style="font-size:20px;margin-bottom:8px;">{html.escape(renewal_preview["subject"])}</h3>
-      <pre style="background:var(--bg-ivory);border:1px solid var(--rule);padding:14px;border-radius:4px;font-family:var(--font-mono);font-size:12px;white-space:pre-wrap;margin:0;">{html.escape(renewal_preview["body"])}</pre>
-    </section>
-  </div>
-</main>
-{_footer()}
-
-<script>
-let cancelArmed = false;
-
-async function startCheckout(planId) {{
-  const fb = document.getElementById("billing-feedback");
-  fb.textContent = "Preparing Paddle Merchant of Record checkout...";
-  const resp = await fetch("/api/billing/checkout", {{
-    method: "POST",
-    headers: {{ "Content-Type": "application/json" }},
-    body: JSON.stringify({{ plan_id: planId }})
-  }});
-  const data = await resp.json();
-  if (!resp.ok) {{
-    fb.innerHTML = `<span style="color:var(--abstain-fg);">${{data.error || "Checkout error"}}</span>`;
-    return;
-  }}
-  refreshBillingUI(data.subscription, `Activated ${{data.plan.name}} ($${{data.plan.price_usd}}/mo) in ${{data.checkout_mode}}. Statement descriptor: ${{data.statement_descriptor}}.`);
-}}
-
-function confirmTwoClickCancel(btn) {{
-  if (!cancelArmed) {{
-    cancelArmed = true;
-    btn.textContent = "Click Again to Confirm Cancel";
-    btn.style.fontWeight = "700";
-    return;
-  }}
-  cancelArmed = false;
-  btn.textContent = "Cancel Subscription";
-  manageBilling("cancel");
-}}
-
-async function manageBilling(action) {{
-  const fb = document.getElementById("billing-feedback");
-  const resp = await fetch("/api/billing/cancel", {{
-    method: "POST",
-    headers: {{ "Content-Type": "application/json" }},
-    body: JSON.stringify({{ action }})
-  }});
-  const data = await resp.json();
-  if (!resp.ok) {{
-    fb.innerHTML = `<span style="color:var(--abstain-fg);">${{data.error || "Update failed"}}</span>`;
-    return;
-  }}
-  refreshBillingUI(data, `Subscription updated (${{data.status}}). Zero tickets required.`);
-}}
-
-function refreshBillingUI(sub, msg) {{
-  document.getElementById("sub-headline").innerHTML =
-    `Plan: ${{sub.plan_id.charAt(0).toUpperCase() + sub.plan_id.slice(1)}} ($${{sub.price_usd}}/mo) · <span class="badge ${{sub.cancel_at_period_end ? 'badge-abstain' : 'badge-verified'}}">${{sub.status.toUpperCase()}}</span>`;
-  document.getElementById("sub-meta").innerHTML =
-    `Next scheduled billing date: <strong>${{sub.next_renewal_at}}</strong> · Statement descriptor: <code>${{sub.statement_descriptor}}</code>`;
-  document.getElementById("billing-feedback").innerHTML =
-    `<span style="color:var(--verified-fg);font-weight:600;">${{msg}}</span>`;
-}}
-</script>
 </body>
 </html>"""

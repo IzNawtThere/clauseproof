@@ -8,7 +8,7 @@ primary_region = "sin"
   CLAUSEPROOF_HOST = "0.0.0.0"
   CLAUSEPROOF_PORT = "8080"
   CLAUSEPROOF_DB = "/data/clauseproof.sqlite3"
-  CLAUSEPROOF_BASE_URL = "https://clauseproof.com"
+  CLAUSEPROOF_BASE_URL = "https://github.com/IzNawtThere/clauseproof"
 
 [mounts]
   source = "clauseproof_data"

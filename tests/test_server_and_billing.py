@@ -1,13 +1,11 @@
-"""End-to-end HTTP API dispatch tests + Paddle MoR webhook HMAC & 2-click self-serve cancel."""
+"""End-to-end HTTP API dispatch tests and verification that removed SaaS routes return 404."""
 
 from __future__ import annotations
 
 import base64
-import hashlib
-import hmac
 import json
 
-from clauseproof.models import ABSTENTION_TEXT, STATEMENT_DESCRIPTOR
+from clauseproof.models import ABSTENTION_TEXT
 from clauseproof.sample_data import SAMPLE_MARKDOWN_POLICY, build_sample_questionnaire_xlsx_bytes
 from clauseproof.server import dispatch_request
 from clauseproof.storage import ClauseProofStore
@@ -78,79 +76,18 @@ def test_end_to_end_http_workflow_and_exports(tmp_path):
     assert json.loads(chk_raw)["question_count"] == 10
 
 
-def test_paddle_billing_webhook_hmac_and_two_click_cancel(tmp_path, monkeypatch):
+def test_removed_pricing_and_billing_routes_return_404(tmp_path):
     store = ClauseProofStore(tmp_path / "cp.sqlite3")
-    hmac_key = "unit-test-hmac"
-    monkeypatch.setenv("PADDLE_WEBHOOK_SECRET", hmac_key)
 
-    # Checkout Growth ($299/mo)
-    st, _, raw = dispatch_request(
-        "POST",
-        "/api/billing/checkout",
-        json.dumps({"plan_id": "growth", "customer_email": "sec@acme.io"}).encode("utf-8"),
-        store,
-    )
-    assert st == 200
-    chk = json.loads(raw)
-    assert chk["plan"]["price_usd"] == 299
-    assert chk["statement_descriptor"] == STATEMENT_DESCRIPTOR
-
-    # Tampered Paddle webhook rejected
-    evt_body = json.dumps({
-        "event_id": "evt_001",
-        "event_type": "subscription.activated",
-        "data": {
-            "id": "sub_live_999",
-            "customer_id": "ctm_123",
-            "status": "active",
-            "next_billed_at": "2027-01-11T00:00:00Z",
-            "custom_data": {"plan_id": "scale"},
-        },
-    }).encode("utf-8")
-    st_bad, _, _ = dispatch_request(
-        "POST",
-        "/api/billing/paddle/webhook",
-        evt_body,
-        store,
-        headers={"Paddle-Signature": "ts=1700000000;h1=deadbeef"},
-    )
-    assert st_bad == 401
-
-    # Valid HMAC signature accepted + idempotent replay
-    ts = "1733900000"
-    sig = hmac.new(hmac_key.encode("utf-8"), f"{ts}:".encode("utf-8") + evt_body, hashlib.sha256).hexdigest()
-    st_ok, _, raw_ok = dispatch_request(
-        "POST",
-        "/api/billing/paddle/webhook",
-        evt_body,
-        store,
-        headers={"Paddle-Signature": f"ts={ts};h1={sig}"},
-    )
-    assert st_ok == 200
-    data_ok = json.loads(raw_ok)
-    assert data_ok["subscription"]["plan_id"] == "scale"
-    assert data_ok["subscription"]["price_usd"] == 599
-
-    st_dup, _, raw_dup = dispatch_request(
-        "POST",
-        "/api/billing/paddle/webhook",
-        evt_body,
-        store,
-        headers={"Paddle-Signature": f"ts={ts};h1={sig}"},
-    )
-    assert st_dup == 200
-    assert json.loads(raw_dup)["duplicate"] is True
-
-    # 2-click self-serve cancel & renewal notice preview
-    st_c, _, raw_c = dispatch_request(
-        "POST",
-        "/api/billing/cancel",
-        json.dumps({"action": "cancel"}).encode("utf-8"),
-        store,
-    )
-    assert st_c == 200
-    assert json.loads(raw_c)["cancel_at_period_end"] is True
-
-    st_r, _, raw_r = dispatch_request("GET", "/api/billing/renewal-notice-preview", b"", store)
-    assert st_r == 200
-    assert STATEMENT_DESCRIPTOR in json.loads(raw_r)["body"]
+    for method, route in (
+        ("GET", "/pricing"),
+        ("GET", "/billing"),
+        ("GET", "/api/billing/status"),
+        ("GET", "/api/billing/renewal-notice-preview"),
+        ("POST", "/api/billing/checkout"),
+        ("POST", "/api/billing/cancel"),
+        ("POST", "/api/billing/paddle/webhook"),
+        ("POST", "/webhooks/paddle"),
+    ):
+        st, _, _ = dispatch_request(method, route, b"", store)
+        assert st == 404, f"Expected 404 for {method} {route}, got {st}"

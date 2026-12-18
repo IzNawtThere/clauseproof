@@ -11,13 +11,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from .billing import (
-    cancel_or_pause_subscription,
-    create_paddle_checkout,
-    ensure_default_subscription,
-    handle_paddle_webhook,
-    render_renewal_notice_preview,
-)
 from .claude_responder import DEFAULT_CLAUDE_MODEL
 from .exporters import (
     export_executive_summary_pdf,
@@ -31,7 +24,6 @@ from .questionnaire_parser import ParsedQuestionnaire, parse_pasted_questions, p
 from .readiness_checker import analyze_questionnaire_readiness
 from .ssr_pages import (
     render_homepage,
-    render_pricing_or_billing_page,
     render_vs_loopio_page,
 )
 from .storage import ClauseProofStore
@@ -94,7 +86,6 @@ def dispatch_request(
     query = urllib.parse.parse_qs(parsed.query)
     parts = [p for p in path.split("/") if p]
     method_upper = method.upper()
-    hdrs = {k.lower(): v for k, v in (headers or {}).items()}
     domain = os.environ.get("CLAUSEPROOF_BASE_URL", DEFAULT_DOMAIN).rstrip("/")
 
     try:
@@ -103,13 +94,6 @@ def dispatch_request(
                 return _text_resp(HTTPStatus.OK, render_homepage(domain), "text/html; charset=utf-8")
             if path == "/vs-loopio":
                 return _text_resp(HTTPStatus.OK, render_vs_loopio_page(domain), "text/html; charset=utf-8")
-            if path in ("/pricing", "/billing"):
-                sub = ensure_default_subscription(store)
-                ren = render_renewal_notice_preview(store, domain)
-                page = render_pricing_or_billing_page(
-                    sub, ren, mode="billing" if path == "/billing" else "pricing"
-                )
-                return _text_resp(HTTPStatus.OK, page, "text/html; charset=utf-8")
             if path in ("/workbench", "/app"):
                 html = (STATIC_DIR / "workbench.html").read_text(encoding="utf-8")
                 return _text_resp(HTTPStatus.OK, html, "text/html; charset=utf-8")
@@ -179,11 +163,6 @@ def dispatch_request(
                     f"clauseproof_{slug}.xlsx",
                 )
 
-            if path == "/api/billing/status":
-                return _json_resp(HTTPStatus.OK, ensure_default_subscription(store))
-            if path == "/api/billing/renewal-notice-preview":
-                return _json_resp(HTTPStatus.OK, render_renewal_notice_preview(store, domain))
-
             return _json_resp(HTTPStatus.NOT_FOUND, {"error": f"Route not found: {path}"})
 
         if method_upper == "DELETE":
@@ -194,11 +173,6 @@ def dispatch_request(
 
         if len(body_bytes) > 25 * 1024 * 1024:
             raise ValueError("Payload exceeds 25MB upload limit.")
-
-        if method_upper == "POST" and path == "/api/billing/paddle/webhook":
-            sig = hdrs.get("paddle-signature", "")
-            res = handle_paddle_webhook(store, body_bytes, sig)
-            return _json_resp(HTTPStatus.OK, res)
 
         body: dict[str, Any] = json.loads(body_bytes.decode("utf-8")) if body_bytes.strip() else {}
 
@@ -291,18 +265,6 @@ def dispatch_request(
                     use_claude=body.get("use_claude"),
                 )
                 return _json_resp(HTTPStatus.OK, {"questionnaire": qnr})
-
-            if path == "/api/billing/checkout":
-                res = create_paddle_checkout(
-                    store,
-                    str(body.get("plan_id", "starter")),
-                    str(body.get("customer_email", "")),
-                )
-                return _json_resp(HTTPStatus.OK, res)
-
-            if path == "/api/billing/cancel":
-                sub = cancel_or_pause_subscription(store, str(body.get("action", "cancel")))
-                return _json_resp(HTTPStatus.OK, sub)
 
         if method_upper == "PATCH":
             if len(parts) == 3 and parts[:2] == ["api", "questions"]:

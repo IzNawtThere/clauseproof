@@ -475,40 +475,11 @@ tbody tr:last-child td {
   line-height: 1;
 }
 
-/* Pricing Grid */
-.pricing-grid {
+/* Comparison Grid */
+.compare-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 20px;
-}
-
-.pricing-card {
-  background: var(--bg-card);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.pricing-card.featured {
-  border-top: 3px solid var(--accent-navy);
-  box-shadow: var(--shadow-paper);
-}
-
-.price-figure {
-  font-family: var(--font-serif);
-  font-size: 36px;
-  font-weight: 700;
-  margin: 8px 0;
-}
-
-.price-figure span {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--ink-muted);
 }
 
 .feature-list {
@@ -804,7 +775,7 @@ tbody tr:last-child td {
 @media (max-width: 980px) {
   .hero-grid,
   .checker-grid,
-  .pricing-grid,
+  .compare-grid,
   .wb-columns,
   .qa-brief-grid {
     grid-template-columns: 1fr;
